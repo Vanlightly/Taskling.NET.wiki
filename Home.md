@@ -51,4 +51,10 @@ Let's say your job needs to process an entire month of data. It needs to manipul
 When a job instance fails during execution, the job is able continue processing from where it left off, or it can decide to reprocess everything. It is the choice of the programmer.
 
 This means that during periods of instability, jobs can continue to perform their work reliably.
-There are two ways that previous failed jobs can be reprocessed; failed jobs inside a time frame can be identified or dead jobs can be identified. Dead jobs are those that failed hard and didn't get the chance to update their state first e.g. ThreadAbortException.
+There are two ways that previous failed jobs can be reprocessed; failed jobs inside a time frame can be identified or dead jobs can be identified. 
+
+Dead jobs are those that
+* Failed hard and didn't get the chance to update their state first e.g. ThreadAbortException.
+* Have blocks that never were executed. The job died before starting the block.
+
+In either case, blocks that were completed are not reprocessed. So if a job had ten blocks, 5 completed successfully, 1 failed and the job died before executing the last 4 then only the 1 failed and 4 not executed blocks would be reprocessed.
