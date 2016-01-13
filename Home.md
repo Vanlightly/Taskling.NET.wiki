@@ -30,6 +30,7 @@ There can be multiple reasons to have a batch job have multiple concurrent insta
 However, this can sometimes put load on other areas of the system and having real-time control over the number of concurrent instances can help during heavy load scenarios.
 
 ## Work Partitioning
+[Blocks](https://github.com/Vanlightly/Taskling.NET/wiki/Blocks)
 With Taskling.NET all work is partitioned into blocks. The library guarantees that
 * There is no overlap of data between two blocks
 * Two jobs cannot execute the same block at the same time.
