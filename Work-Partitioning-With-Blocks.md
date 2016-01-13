@@ -1,5 +1,26 @@
-# Using Blocks
-There are two main types of blocks.
+## Using Critical Sections to Guarantee Block Isolation
+When a batch job starts it needs to identify the data it will process. If two instances start close together it is possible that they will both identify the same data and so some data will be processed twice.
+
+To prevent this, Taskling offers a critical section that applies across servers. In this example we get the last Date Range Block that was created and use it's end date as the start of the next range.
+```c#
+public Tuple<DateTime, DateTime> GetDateRangeToProcess(ITaskExecutionContext executionContext)
+{
+   using (var criticalSection = executionContext.CreateCriticalSection())
+   {
+      bool csStartedOk = criticalSection.TryStart();
+      if(csStartedOk)
+      {
+         // data identification here
+         var lastBlock = executionContext.GetLastDateRangeBlock();
+         return new Tuple<DateTime, DateTime>(lastBlock.RangeEndAsDateTime(), DateTime.UtcNow);
+      }
+      else
+      {
+          throw new MyJobException("Failed to acquire a critical section");
+      } 
+   }
+}
+```
 
 ## Types of Block
 ### Range Blocks
@@ -31,10 +52,9 @@ Dead blocks, those that died without registering their end, can also be reproces
 
 A job that splits its work into up to 10 Date Range Blocks, reprocessed failed instances in the last 24 hours and reprocesses dead job instances between 1 hour and 24 hours ago.
 ```c#
-var fromDate = DateTime.UtcNow.AddHours(-12);
-var toDate = DateTime.UtcNow;
+var range = GetDateRangeToProcess(executionContext);
 var maxBlockRange = new TimeSpan(0, 30, 0);
-var rangeBlocks = executionContext.GetRangeBlocks(x => x.AsDateRange(fromDate, toDate, maxBlockRange)
+var rangeBlocks = executionContext.GetRangeBlocks(x => x.AsDateRange(range.Item1, range.Item2, maxBlockRange)
     .ReprocessFailedTasks(new TimeSpan(1, 0, 0, 0))
     .ReprocessDeadTasks(new TimeSpan(1, 0, 0, 0), new TimeSpan(0, 1, 0, 0))
     .MaximumBlocksToGenerate(10));
@@ -42,10 +62,9 @@ var rangeBlocks = executionContext.GetRangeBlocks(x => x.AsDateRange(fromDate, t
 
 A job that splits its work into up to 10 Numeric Range Blocks, reprocessed failed instances in the last 24 hours and reprocesses dead job instances between 1 hour and 24 hours ago.
 ```c#
-var fromNumber = 1000;
-var toNumber = 3000;
+var range = GetNumericRangeToProcess(executionContext);
 var maxBlockRange = 100;
-var blocks = executionContext.GetRangeBlocks(x => x.AsNumericRange(fromNumber, toNumber, maxBlockRange)
+var blocks = executionContext.GetRangeBlocks(x => x.AsNumericRange(range.Item1, range.Item2, maxBlockRange)
     .ReprocessFailedTasks(new TimeSpan(1, 0, 0, 0))
     .ReprocessDeadTasks(new TimeSpan(1, 0, 0, 0), new TimeSpan(0, 1, 0, 0))
     .MaximumBlocksToGenerate(10));
