@@ -97,3 +97,27 @@ var listBlocks = executionContext.GetListBlocks(x => x.WithBatchCommitAtEnd(valu
     .ReprocessDeadTasks(new TimeSpan(1, 0, 0, 0), new TimeSpan(0, 1, 0, 0))
     .MaximumBlocksToGenerate(10));
 ```
+
+Having got the list blocks, process each block sequentially, and each item in each block.
+```c#
+foreach (var listBlock in listBlocks)
+{
+    listBlock.Start();
+    
+    foreach (var itemToProcess in listBlock.GetAllItems())
+    {
+        try
+        {
+            // do the processing
+            ...
+            listBlock.ItemComplete(itemToProcess);
+        }
+        catch(MyJobException)
+        {
+            listBlock.ItemFailed(itemToProcess);
+        }
+    }
+
+    listBlock.Complete();
+}
+```
