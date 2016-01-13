@@ -22,6 +22,7 @@ Jobs register START, CHECKPOINT, ERROR and END events. This information can be c
 Alerts can be generated to warn when a job fails X number of times in a row, or has not run in the last X minutes. If you're scheduler fails then this can be useful to catch those problems.
 
 ## Control of the Number of Concurrent Instances
+[Limiting Concurrency](https://github.com/Vanlightly/Taskling.NET/wiki/Limiting-Concurrency)
 ###Singleton Batch Jobs
 You wish to control the number of job instances to one at a time because of some kind of shared resource. Two job instances could potentially interfere with each other and it must be guaranteed that only one can execute at a time.
 
