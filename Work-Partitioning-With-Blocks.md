@@ -56,7 +56,7 @@ var range = GetDateRangeToProcess(executionContext);
 var maxBlockRange = new TimeSpan(0, 30, 0);
 var rangeBlocks = executionContext.GetRangeBlocks(x => x.AsDateRange(range.Item1, range.Item2, maxBlockRange)
     .ReprocessFailedTasks(new TimeSpan(1, 0, 0, 0))
-    .ReprocessDeadTasks(new TimeSpan(1, 0, 0, 0), new TimeSpan(0, 1, 0, 0))
+    .ReprocessDeadTasks(new TimeSpan(1, 0, 0, 0))
     .MaximumBlocksToGenerate(10));
 ```
 
@@ -66,7 +66,7 @@ var range = GetNumericRangeToProcess(executionContext);
 var maxBlockRange = 100;
 var blocks = executionContext.GetRangeBlocks(x => x.AsNumericRange(range.Item1, range.Item2, maxBlockRange)
     .ReprocessFailedTasks(new TimeSpan(1, 0, 0, 0))
-    .ReprocessDeadTasks(new TimeSpan(1, 0, 0, 0), new TimeSpan(0, 1, 0, 0))
+    .ReprocessDeadTasks(new TimeSpan(1, 0, 0, 0))
     .MaximumBlocksToGenerate(10));
 ```
 
@@ -76,7 +76,7 @@ var values = new List<string>() {"A", "B", "C", "D", "E", "F", "G", "H", "I"};
 short maxBlockSize = 4;
 var listBlocks = executionContext.GetListBlocks(x => x.WithSingleUnitCommit(values, maxBlockSize)
     .ReprocessFailedTasks(new TimeSpan(1, 0, 0, 0))
-    .ReprocessDeadTasks(new TimeSpan(1, 0, 0, 0), new TimeSpan(0, 1, 0, 0))
+    .ReprocessDeadTasks(new TimeSpan(1, 0, 0, 0))
     .MaximumBlocksToGenerate(10));
 ```
 
@@ -94,7 +94,7 @@ A job that splits its work into up to 10 List Blocks, persists list item trackin
 var values = new List<string>() {"A", "B", "C", "D", "E", "F", "G", "H", "I"};
 short maxBlockSize = 4;
 var listBlocks = executionContext.GetListBlocks(x => x.WithBatchCommitAtEnd(values, maxBlockSize)
-    .ReprocessDeadTasks(new TimeSpan(1, 0, 0, 0), new TimeSpan(0, 1, 0, 0))
+    .ReprocessDeadTasks(new TimeSpan(1, 0, 0, 0))
     .MaximumBlocksToGenerate(10));
 ```
 
