@@ -17,7 +17,7 @@ private ITaskExecutionContext CreateTaskExecutionContext()
 {
     var settings = new SqlServerClientConnectionSettings()
     {
-        ConnectionString = TestConstants.TestConnectionString,
+        ConnectionString = myConnectionString,
         ConnectTimeout = new TimeSpan(0, 0, 1, 0)
     };
 
@@ -29,7 +29,7 @@ private ITaskExecutionContext CreateTaskExecutionContext()
     };
 
     var client = new SqlServerTasklingClient(settings);
-    return client.CreateTaskExecutionContext(TestConstants.ApplicationName, TestConstants.TaskName, taskExecutionOptions);
+    return client.CreateTaskExecutionContext("MyExampleApplication", "MyTask", taskExecutionOptions);
 }
 
 private Tuple<DateTime, DateTime> GetDateRangeToProcess(ITaskExecutionContext executionContext)
