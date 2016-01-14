@@ -29,7 +29,7 @@ private ITaskExecutionContext CreateTaskExecutionContext()
     };
 
     var client = new SqlServerTasklingClient(settings);
-    return client.CreateTaskExecutionContext(TestConstants.ApplicationName, TestConstants.TaskName, taskExecutionOptions);
+    return client.CreateTaskExecutionContext("MyExampleApplication", "MyTask", taskExecutionOptions);
 }
 
 private Tuple<long, long> GetNumericRangeToProcess(ITaskExecutionContext executionContext)
