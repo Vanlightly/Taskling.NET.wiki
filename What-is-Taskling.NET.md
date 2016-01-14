@@ -1,4 +1,3 @@
-## What is Taskling.NET?
 This library was born out of the need for standardization of batch jobs regarding:
 * Activity Logging and Alerts
 * Control over the number of multiple concurrent instances of a batch job. For example to limit the number of calls to a REST API. 
