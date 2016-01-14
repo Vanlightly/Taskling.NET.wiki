@@ -48,6 +48,8 @@ For example, a table of recently made bookings is regularly updated by some ETL.
 Let's say your job needs to process an entire month of data. It needs to manipulate this data in memory but the data is too large. This data can be partitioned according to the size of the data or according to some functional constraint, for example, statistics per day are computed and so partitioning by day is required.
 
 ##Failure Recovery
+[Failure Recovery](https://github.com/Vanlightly/Taskling.NET/wiki/Failure-Recovery)
+
 When a job instance fails during execution, the job is able continue processing from where it left off, or it can decide to reprocess everything. It is the choice of the programmer.
 
 This means that during periods of instability, jobs can continue to perform their work reliably.
