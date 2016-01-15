@@ -54,3 +54,5 @@ Sets the status of an item to complete. Depending on the mode of the block conte
 ### void ItemFailed(ListBlockItem item)
 Sets the status of an item to failed. Depending on the mode of the block context, this will be persisted immediately, periodically in mini batches or in a single batch at the end of the process.
 
+### void DiscardItem(ListBlockItem item)
+Sets the status of an item to discarded. This occurs when some logic or validation applies and this item should not be processed. Depending on the mode of the block context, this will be persisted immediately, periodically in mini batches or in a single batch at the end of the process.
