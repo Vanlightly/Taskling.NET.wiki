@@ -21,7 +21,7 @@ Logs a CHECKPOINT event with message.
 Logs an ERROR event with message.
 
 ### ICriticalSectionContext CreateCriticalSection()
-Returns a new ICriticalSectionContext which is responsible for acquiring a critical section. See the [CriticalSectionConetxt](https://github.com/Vanlightly/Taskling.NET/wiki/CriticalSectionContext) page for more details.
+Returns a new ICriticalSectionContext which is responsible for acquiring a critical section. See the [ICriticalSectionConetxt](https://github.com/Vanlightly/Taskling.NET/wiki/ICriticalSectionContext) page for more details.
 
 ### IList<IRangeBlockContext> GetRangeBlocks(Func<FluentRangeBlockDescriptor, IFluentBlockSettingsDescriptor> fluentBlockRequest)
 Using a fluent interface, it returns a collection of IRangeBlockContexts which are responsible for logging the status and activity of range blocks.
