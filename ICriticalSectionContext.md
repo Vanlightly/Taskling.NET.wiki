@@ -9,7 +9,7 @@ When multiple instances of a job attempt to acquire a critical section, the firs
 
 ## Methods
 ### bool TryStart()
-A single attempt to start the critical section is made. If another instance is currently in the critical section then TryStart() returns false. If no instance currently in the critical section then TryStart returns true. It is up to the application decide if it should retry or not.
+Up to three attempts to acquire the critical section are made, with 30 seconds between each attempt. Once all attempts have been exhausted without being granted the critical section, it returns false. To specify a different attempt count and interval use bool TryStart(TimeSpan retryInterval, int numberOfAttempts).
 
 ### bool TryStart(TimeSpan retryInterval, int numberOfAttempts)
 This allows for multiple attempts with an interval in between each attempt. Once all attempts have been exhausted without being granted the critical section it returns false.
