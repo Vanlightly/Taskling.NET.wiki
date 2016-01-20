@@ -41,7 +41,7 @@ private Tuple<long, long> GetNumericRangeToProcess(ITaskExecutionContext executi
         {
             // data identification here
             long maxIdYetToProcess = _myDataService.GetMaxId();
-            var lastBlock = executionContext.GetLastDateRangeBlock();
+            var lastBlock = executionContext.GetLastNumericRangeBlock();
             long defaultValueIfEmpty = maxIdYetToProcess-(long)(maxIdYetToProcess*0.05);
             return new Tuple<long, long>(lastBlock.RangeEndAsLong(defaultValueIfEmpty), maxIdYetToProcess);
         }
