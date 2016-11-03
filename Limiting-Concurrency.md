@@ -1,14 +1,12 @@
 ## Control through Execution Tokens
-The number of concurrent jobs is limited by Execution Tokens. When a job starts it requests a token and if a token is available it will be granted the token and the job can commence. If no tokens are available then the request is denied and the job will not be able to start.
+The number of concurrent tasks is limited by Execution Tokens. When a task starts it requests a token and if a token is available it will be granted the token and the job can commence. If no tokens are available then the request is denied and the job will not be able to start.
 
-You limit the number of concurrent instances by controlling the number of tokens. For a singleton job you will create one token and for a job with a limit of 5 instances you will create 5 tokens.
-
-In the roadmap is an API for token management. Currently it must be scripted using SQL scripts.
+You control limit the number of concurrent instances by controlling the number of tokens which is set in configuration. For a singleton job you will set the limit to one token and for a task with a limit of 5 instances you will set the limit at 5 tokens.
 
 ## Concurrency Control and Dead Instances
-Sometimes a job will die suddenly and not get the chance to register its death or return its execution token. In these cases, if we had no mechanism for handling this, following instances would be blocked indefinitely.
+Sometimes a task will die suddenly and not get the chance to register its death or return its execution token. In these cases, if we had no mechanism for handling this, subsequent instances would be blocked indefinitely.
 
-To avoid this Taskling.NET provides two ways of detecting dead instances and assigning their tokens to new instances. The approaches are:
+To avoid this Taskling provides two ways of detecting dead instances and assigning their tokens to new instances. The approaches are:
 * Keep Alives
 * Time Period Since Start
 
