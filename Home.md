@@ -4,8 +4,9 @@
 * [Work Partitioning with Blocks](https://github.com/Vanlightly/Taskling.NET/wiki/Work-Partitioning-With-Blocks)
 * [Failure Recovery](https://github.com/Vanlightly/Taskling.NET/wiki/Failure-Recovery)
 
-## Database Deployment
+## Deployment
 * [Database Deployment and Scripts](https://github.com/Vanlightly/Taskling.NET/wiki/Database-Deployment-(Including-the-script-to-generate-the-tables))
+* [Configuration](https://github.com/Vanlightly/Taskling.NET/wiki/Configuration)
 
 ## Example Code
 * [Task with Date Range Blocks](https://github.com/Vanlightly/Taskling.NET/wiki/Task-with-Date-Range-Blocks-Example-Code)
