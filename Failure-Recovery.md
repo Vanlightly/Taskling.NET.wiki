@@ -1,87 +1,55 @@
-Taskling identifies two types of failed jobs:
-* Failed - The job failed and was able to register the failure before ending.
-* Dead - The job failed hard and was not able to register its demise. This can occur with failures such as ThreadAbortExceptions.
+Taskling tasks can auto recover from failure by reprocessing the failed blocks on the following execution. Taskling is not a runtime or a host framework so it cannot retry failed blocks by itself. The strategy is that every time your task runs it will look for previously failed blocks when you ask Taskling to generate new blocks (GetDateRangeBlocks/GetNumericRangeBlocks/GetListBlocks).
 
-## Reprocessing Failed Job Instances
-### Tasks with Range Blocks
-Range Blocks that are identified as Failed are reprocessed as a whole. It is recommended to create small blocks so that failures can be isolated and reprocessed in smaller batches. One job for processing an entire month could fail when processing data for one day, but the entire block will need to be reprocessed. However if the work was partitioned by day then just that day would need reprocessing.
+Taskling detects both Failed blocks and Dead blocks. You can configure a task to reprocess failed and dead blocks within a recent time period and up to a maximum number of retries. Each time your task executes Taskling will look for previous blocks that are dead or failed and return them with the new blocks. Let's look at an example.
 
-The reprocessing options are defined in the fluent interface. If you don't specify the behavior of reprocessing then no reprocessing is performed.
+Your batch task executes every hour with Date Range Blocks with the following configuration
+ - a maximum time span of 15 minutes per block
+ - maximum number of retries is 2, so that means three attempts in total can be made.
+  
+- Execution 1 starts at 01:00
+	- Block 1 00:00 - 00:15 Ok
+	- Block 2 00:15 - 00:30 Failed
+	- Block 3 00:30 - 00:45 Failed
+	- Block 4 00:00 - 01:00 Ok
+	
+- Execution 2 starts at 02:00
+	- Block 2 00:15 - 00:30 Ok
+	- Block 3 00:30 - 00:45 Failed
+	- Block 5 01:00 - 01:15 Ok
+	- Block 6 01:15 - 01:30 Ok
+	- Block 7 01:30 - 01:45 Ok
+	- Block 8 01:45 - 02:00 Ok
+	
+- Execution 3 starts at 03:01
+	- Block 3 00:30 - 00:45 Failed
+	- Block 9 02:00 - 02:15 Ok
+	- Block 10 02:15 - 02:30 Ok
+	- Block 11 02:30 - 02:30 Ok
+	- Block 12 02:45 - 03:00 Ok
+	- Block 13 03:00 - 03:01 Ok
+	
+- Execution 4 starts at 04:00
+	- Block 14 03:01 - 03:16 Ok
+	- Block 15 03:16 - 03:36 Ok
+	- Block 16 03:36 - 03:46 Ok
+	- Block 17 03:46 - 04:00 Ok
+	
+### Failed Blocks
+When an exception occurs, or business logic mandates that a particular situation be marked as a failure then you call the Failed() method on the block. This tells Taskling that the block failed.
 
-ReprocessFailedTasks accepts a TimeSpan. This TimeSpan defines how far back in the past to look for failed tasks. A failed task is defined as having one or more blocks which have failed. Only the failed or not executed blocks are reprocessed. So if a job instance had 10 blocks, 5 succeeded, 3 failed and 2 did not execute at all then only the 3 failed and 2 not executed would be reprocessed.
+### Dead Blocks
+Sometimes failures cannot be logged, such as when a ThreadAbortException occurs. In these situations even your log4net, NLog etc don't get the opportunity to log the demise of your batch task, the task simply dies without any warning or any evidence to suggest what happened. Most commonly this happens when you run tasks in web applications and
+* IIS recycles the pool and gives all executing requests 90 seconds to finish. Any requests that are still going after 90 seconds are killed
+* Deployments that shutdown and start the app pool
+* Long running tasks can get killed by IIS
 
-```c#
-var range = GetDateRangeToProcess(executionContext);
-var maxBlockRange = new TimeSpan(0, 30, 0);
-var rangeBlocks = executionContext.GetRangeBlocks(x => x.AsDateRange(range.Item1, range.Item2, maxBlockRange)
-    .ReprocessFailedTasks(new TimeSpan(1, 0, 0, 0))
-    .MaximumBlocksToGenerate(10));
-```
+Taskling calls these Dead blocks. It detects dead blocks by using a Keep-Alive to signal that the task is running. When a task is in the In Progress state but the last Keep-Alive was past a configured time period Taskling knows that the task died.
 
-### Tasks with List Blocks
-List Blocks are reprocessed at a list item level. Any items that were either registered as failed or not executed are reprocessed. 
-```c#
-var values = new List<string>() {"A", "B", "C", "D", "E", "F", "G", "H", "I"};
-short maxBlockSize = 4;
-var listBlocks = executionContext.GetListBlocks(x => x.WithSingleUnitCommit(values, maxBlockSize)
-    .ReprocessFailedTasks(new TimeSpan(1, 0, 0, 0))
-    .MaximumBlocksToGenerate(10));
-```
+### Reprocessing
+Auto recovery via reprocessing works by executions looking for previous executions that failed. For tasks that execute frquently this is likely to be a sufficient time window for reprocessing.
 
-## Reprocessing Dead Job Instances
-### How Job Instances Are Identified as Dead
-Taskling offers two approaches to dead instance detection.
-* Expired Keep Alive
-* Time Period Since Start
+If your task runs once per day then any reprocessing for that block will happen 24 hours later. If this is too late then you can
+- run the task every X hours so that it detects a failure sooner. If it is the first task execution to run that day then it in processes the new data, if it is the second/third etc execution of the day then it only looks for failed and dead tasks, but does not process new data.
+- create a second task that only looks for failed and dead blocks
 
-### Keep Alive Death Detection
-When you start an ITaskExecutionContext you specify that it should send a keep alive including:
-* The keep alive interval
-* The time period without receiving a keep alive that signals that the instance has died
-
-```c#
-var settings = new SqlServerClientConnectionSettings()
-{
-    ConnectionString = myConnectionString,
-    ConnectTimeout = new TimeSpan(0, 0, 1, 0)
-};
-
-var taskExecutionOptions = new TaskExecutionOptions()
-{
-    TaskDeathMode = TaskDeathMode.KeepAlive,
-    KeepAliveInterval = new TimeSpan(0, 0, 0, 30),
-    KeepAliveDeathThreshold = new TimeSpan(0, 0, 2, 0)
-};
-
-var client = new SqlServerTasklingClient(settings);
-using (var executionContext = client.CreateTaskExecutionContext("MyApplication", "MyTask", taskExecutionOptions))
-{
-  ...
-}
-```
-
-In this case, we have a 30 second keep alive and we say that the job has died if more than 2 minutes pass without receiving that keep alive.            
-
-### Time Period Since Start Death Detection
-In this case we say that if the job has not registered that it has completed after X time period then it must have died. So for example, we have a job that should take 5 minutes to run, we can set the time period to 1 hour. After that period we think it must be dead.
-
-```c#
-var taskExecutionOptions = new TaskExecutionOptions()
-{
-    TaskDeathMode = TaskDeathMode.Override,
-    OverrideThreshold = new TimeSpan(1, 0, 0)
-};
-```
-
-### Configuring Dead Instance Reprocessing
-As with Failed tasks, only blocks or list items that failed or not executed are reprocessed.
-
-ReprocessDeadTasks accepts a TimeSpan which specifies how far back in time to look for dead instances.
-
-```c#
-var range = GetNumericRangeToProcess(executionContext);
-var maxBlockRange = 100;
-var blocks = executionContext.GetRangeBlocks(x => x.AsNumericRange(range.Item1, range.Item2, maxBlockRange)
-    .ReprocessDeadTasks(new TimeSpan(1, 0, 0, 0))
-    .MaximumBlocksToGenerate(10));
-```
+All reprocessing options are set in configuration. See the [Configuration](https://github.com/Vanlightly/Taskling.NET/wiki/Configuration) page for details.
