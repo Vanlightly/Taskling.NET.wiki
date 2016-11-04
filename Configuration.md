@@ -7,6 +7,10 @@ Each task is identified by the name of the application and the name of the task.
         string GetTaskConfigurationString(string applicationName, string taskName);
     }
 
+The implementation of this interface is passed as the first parameter to the ITasklingCLient implementation.
+
+    var configuration = new MyConfigImplementation();
+    var tasklingClient = new TasklingClient(configuration);
 
 The configuration string is a series of key and value pairs in the format **KEY(value)**. Most settings have a default value which may be suitable for you. At a minimum you must provide the connection string to the SQL Server instance that hosts the Taskling tables.
 
