@@ -1,7 +1,10 @@
+## Travel Insights Task with Numeric Range Blocks
+This example shows how Taskling is used in a task that generates travel insights about journeys.
+
 Key concepts in this code example are in the comments above each method.
 
 ```c#
-public class TravelInsightsAnalysisService
+public class TravelInsightsAnalysisService : ITravelInsightsAnalysisService
 {
     private ITasklingClient _tasklingClient;
     private IMyApplicationConfiguration _configuration;
@@ -82,7 +85,7 @@ public class TravelInsightsAnalysisService
     }
 
     // -- Last Block --
-    // The previous block is used to identify the the datetime of the start of the next range of data
+    // The previous block is used to identify the datetime of the start of the next range of data
     // The first time this task is ever run there is no previous block, so we use a configured timespan from the 
     // current datetime instead
     private DateTime GetDateRangeStartDate(ITaskExecutionContext taskExecutionContext)
@@ -98,6 +101,8 @@ public class TravelInsightsAnalysisService
     // Start() is called before processing begins
     // Complete() is called once processing is finished. You can optionally pass the number of records processed as 
     // an argument
+    // -- Data Loaded using Block Data --
+    // The start and end dates of the block are used to retrieve the journeys from the database
     // -- Error handling --
     // All code is wrapped in a try catch block, in the catch Failed(string errorMessage) is called and the exception
     // is not thrown again in order to allow subsequent blocks to execute
