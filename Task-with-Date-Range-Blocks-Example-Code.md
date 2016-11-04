@@ -1,86 +1,126 @@
+Key concepts in this code example are in the comments above each method.
+
 ```c#
-public void RunMyBatchJobExample()
+public class TravelInsightsAnalysisService
 {
-    using (var executionContext = CreateTaskExecutionContext())
+    private ITasklingClient _tasklingClient;
+    private IMyApplicationConfiguration _configuration;
+    private IJourneysRepository _travelDataService;
+    private ITravelInsightsRepository _travelInsightsService;
+
+    // This example assumes the best practice of using of an IoC Container such as Autofac, Ninject etc, the 
+    // ITasklingClient is injected via the constructor
+    public TravelInsightsAnalysisService(ITasklingClient tasklingClient,
+        IMyApplicationConfiguration configuration,
+        IJourneysRepository myTravelDataService,
+        ITravelInsightsRepository travelInsightsService)
     {
-        var startedOk = executionContext.TryStart();
-        if (startedOk)
+        _tasklingClient = tasklingClient;
+        _configuration = configuration;
+        _travelDataService = myTravelDataService;
+        _travelInsightsService = travelInsightsService;
+    }
+
+    // -- Create Task Execution Context --
+    // An ITaskExecutionContext is created by the ITasklingClient with an application and task name that uniquely 
+    // identifies it.
+    // -- Try Start --
+    // If a concurrency limit has been configured then TryStart may return a false value. A false value would mean 
+    // that the concurrency limit has already been reached and so this context cannot start. In that case any 
+    // further calls to that context will fail. By default TryStart will make three attempts with a 20 second wait 
+    // between each one. So a false will be returned after 60 seconds. There is an overload that takes a TimeSpan 
+    // and an attempt count so you can change that default behaviour
+    public void RunBatchJob()
+    { 
+        using (var taskExecutionContext = _tasklingClient.CreateTaskExecutionContext("MyApplication", "MyBatchJob"))
         {
-            var blocks = GetDateRangeBlocks(executionContext);
-            foreach (var blockContext in blocks)
-                ProcessBlock(blockContext);
+            if(taskExecutionContext.TryStart())
+            {
+                RunTask(taskExecutionContext);
+            }
         }
     }
-}
 
-private ITaskExecutionContext CreateTaskExecutionContext()
-{
-    var settings = new SqlServerClientConnectionSettings()
+    // -- Get Blocks and Iterate Pattern --
+    // This is the normal pattern of tasks that use Taskling
+    // Get some blocks then iterate over them and process them
+    // -- Complete Task --
+    // Complete() is called on the ITaskExecutionContext to register the completion of the task
+    private void RunTask(ITaskExecutionContext taskExecutionContext)
     {
-        ConnectionString = myConnectionString,
-        ConnectTimeout = new TimeSpan(0, 0, 1, 0)
-    };
-
-    var taskExecutionOptions = new TaskExecutionOptions()
-    {
-        TaskDeathMode = TaskDeathMode.KeepAlive,
-        KeepAliveInterval = new TimeSpan(0, 0, 0, 30),
-        KeepAliveDeathThreshold = new TimeSpan(0, 0, 2, 0)
-    };
-
-    var client = new SqlServerTasklingClient(settings);
-    return client.CreateTaskExecutionContext("MyExampleApplication", "MyTask", taskExecutionOptions);
-}
-
-private Tuple<DateTime, DateTime> GetDateRangeToProcess(ITaskExecutionContext executionContext)
-{
-    using (var criticalSection = executionContext.CreateCriticalSection())
-    {
-        bool csStartedOk = criticalSection.TryStart();
-        if (csStartedOk)
+        try
         {
-            // data identification here
-            var lastBlock = executionContext.GetLastDateRangeBlock();
-            var defaultValueIfEmpty = DateTime.UtcNow.AddHours(-12);
-            return new Tuple<DateTime, DateTime>(lastBlock.RangeEndAsDateTime(defaultValueIfEmpty), DateTime.UtcNow);
+            var dateRangeBlocks = GetDateRangeBlocks(taskExecutionContext);
+            foreach (var block in dateRangeBlocks)
+                ProcessBlock(block);
+
+            taskExecutionContext.Complete();
         }
+        catch(Exception ex)
+        {
+            taskExecutionContext.Error(ex.ToString(), true);
+        }
+    }
+
+    // -- Critical Section --
+    // This method uses a critical section to protect the data identification phase of the task. If two tasks execute
+    // at the same time then the code inside the critical section can only be executed by one task at a time and 
+    // there is no chance for identifying the same data in both tasks
+    private IList<IDateRangeBlockContext> GetDateRangeBlocks(ITaskExecutionContext taskExecutionContext)
+    {
+        using (var cs = taskExecutionContext.CreateCriticalSection())
+        {
+            if(cs.TryStart())
+            {
+                var startDate = GetDateRangeStartDate(taskExecutionContext);
+                var endDate = DateTime.UtcNow;
+
+                return taskExecutionContext.GetDateRangeBlocks(x => x.WithRange(startDate, endDate, TimeSpan.FromMinutes(30)));
+            }
+            throw new Exception("Could not acquire a critical section, aborted task");
+        }
+    }
+
+    // -- Last Block --
+    // The previous block is used to identify the the datetime of the start of the next range of data
+    // The first time this task is ever run there is no previous block, so we use a configured timespan from the 
+    // current datetime instead
+    private DateTime GetDateRangeStartDate(ITaskExecutionContext taskExecutionContext)
+    {
+        var lastBlock = taskExecutionContext.GetLastDateRangeBlock(LastBlockOrder.LastCreated);
+        if (lastBlock == null)
+            return DateTime.UtcNow.Add(_configuration.FirstRunTimeSpan);
         else
+            return lastBlock.EndDate;
+    }
+
+    // -- Start and Complete --
+    // Start() is called before processing begins
+    // Complete() is called once processing is finished. You can optionally pass the number of records processed as 
+    // an argument
+    // -- Error handling --
+    // All code is wrapped in a try catch block, in the catch Failed(string errorMessage) is called and the exception
+    // is not thrown again in order to allow subsequent blocks to execute
+    private void ProcessBlock(IDateRangeBlockContext blockContext)
+    {
+        try
         {
-            throw new Exception("Failed to acquire a critical section");
+            blockContext.Start();
+
+            var travelDataItems = _travelDataService.GetJourneys(blockContext.DateRangeBlock.StartDate, blockContext.DateRangeBlock.EndDate);
+            var travelInsights = new List<TravelInsight>();
+            // my insights processing logic
+            //...
+            //...
+            _travelInsightsService.Add(travelInsights);
+
+            int itemCountProcessed = travelInsights.Count;
+            blockContext.Complete(itemCountProcessed);
         }
-    }
-}
-
-private List<IRangeBlockContext> GetDateRangeBlocks(ITaskExecutionContext executionContext)
-{
-    var dateRangeToProcess = GetDateRangeToProcess(executionContext);
-    var maxBlockRange = new TimeSpan(0, 30, 0);
-    return executionContext.GetRangeBlocks(x => x.AsDateRange(dateRangeToProcess.Item1, dateRangeToProcess.Item2, maxBlockRange)
-                            .ReprocessFailedTasks(new TimeSpan(1, 0, 0, 0))
-                            .ReprocessDeadTasks(new TimeSpan(1, 0, 0, 0))
-                            .MaximumBlocksToGenerate(10))
-                            .ToList();
-}
-
-private void ProcessBlock(IRangeBlockContext blockContext)
-{
-    try
-    {
-        blockContext.Start();
-
-        // process the data here
-        var dataToProcess = _myDataService.LoadData(blockContext.Block.RangeBeginAsDateTime(), blockContext.Block.RangeEndAsDateTime());
-        // ...
-        // ...
-    }
-    catch (Exception ex)
-    {
-        blockContext.Failed();
-        logger.Error(ex);
-    }
-    finally
-    {
-        blockContext.Complete();
+        catch(Exception ex)
+        {
+            blockContext.Failed(ex.ToString());
+        }
     }
 }
 ```
