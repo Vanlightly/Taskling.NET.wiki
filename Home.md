@@ -22,3 +22,6 @@ Add this nuget package to projects in your application that instantiate the Task
 * [Task with Date Range Blocks](https://github.com/Vanlightly/Taskling.NET/wiki/Task-with-Date-Range-Blocks-Example-Code)
 * [Task with Numeric Range Blocks](https://github.com/Vanlightly/Taskling.NET/wiki/Task-with-Numeric-Range-Blocks-Example-Code)
 * [Task with List Blocks](https://github.com/Vanlightly/Taskling.NET/wiki/Task-with-List-Blocks-Example-Code)
+
+## Alerts
+* [Failed and Dead Block Alerts Scripts](https://github.com/Vanlightly/Taskling.NET/wiki/Alerts-Database-Scripts)
