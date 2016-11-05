@@ -12,19 +12,19 @@ The implementation of this interface is passed as the first parameter to the ITa
     var configuration = new MyConfigImplementation();
     var tasklingClient = new TasklingClient(configuration);
 
-The configuration string is a series of key and value pairs in the format **KEY(value)**. Most settings have a default value which may be suitable for you. At a minimum you must provide the connection string to the SQL Server instance that hosts the Taskling tables.
+The configuration string is a series of key and value pairs in the format **KEY[value]**. Most settings have a default value which may be suitable for you. At a minimum you must provide the connection string to the SQL Server instance that hosts the Taskling tables.
 
 Example with just the connection string
 
-_DB(Server=MyServer;Database=MyDatabase;User Id=MyUser;Password=MyPassword;)_
+_DB[Server=MyServer;Database=MyDatabase;User Id=MyUser;Password=MyPassword;]_
 
 If you want to override the defaults you can just override the indivudal settings that you want. If for example you want a concurrency limit of 1
 
-_DB(Server=MyServer;Database=MyDatabase;User Id=MyUser;Password=MyPassword;) CON(1)_
+_DB[Server=MyServer;Database=MyDatabase;User Id=MyUser;Password=MyPassword;] CON[1]_
 
 If you want everything explicit
 
-_DB(Server=MyServer;Database=MyDatabase;User Id=MyUser;Password=MyPassword;) TO(60) E(true) CON(1) KPLT(2) KPDT(40) MCI(1) KA(true) KAINT(1) KADT(10) TPDT(0) RPC_FAIL(true) RPC_FAIL_MTS(120) RPC_FAIL_RTYL(3) RPC_DEAD(true) RPC_DEAD_MTS(120) RPC_DEAD_RTYL(3) MXBL(10)_
+_DB[Server=MyServer;Database=MyDatabase;User Id=MyUser;Password=MyPassword;] TO[60] E[true] CON[1] KPLT[2] KPDT[40] MCI[1] KA[true] KAINT[1] KADT[10] TPDT[0] RPC_FAIL[true] RPC_FAIL_MTS[120] RPC_FAIL_RTYL[3] RPC_DEAD[true] RPC_DEAD_MTS[120] RPC_DEAD_RTYL[3] MXBL[10]_
 
 ## Settings Guide
 * **DB** - Database - (Required) The SQL Server database connection string
