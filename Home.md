@@ -25,3 +25,6 @@ Add this nuget package to projects in your application that instantiate the Task
 
 ## Alerts
 * [Failed and Dead Block Alerts Scripts](https://github.com/Vanlightly/Taskling.NET/wiki/Alerts-Database-Scripts)
+
+## More Resources
+I write about Taskling on my [blog](http://www.jack-vanlightly.com)
