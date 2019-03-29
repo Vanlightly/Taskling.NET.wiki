@@ -1,3 +1,9 @@
+Note that:
+- version 1.X is a synchronous API in .NET 3.5
+- version 2.X is .NET Standard 2.0/.NET 4.5 that uses async/await on all calls
+
+The code examples show the old synchronous 1.X version.
+
 ## Travel Insights Task with List Blocks
 This example shows how Taskling is used in a task that generates travel insights about journeys.
 
